@@ -1,0 +1,45 @@
+name: Build Crunch Visuals Mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: Unpack and Setup Mod
+        run: |
+          unzip -o *.zip
+          rm -f *.zip
+          chmod +x gradlew
+          cat << 'EOF' > src/client/java/com/examplecrunchvisuals/client/CrunchVisualsClient.java
+          package com.examplecrunchvisuals.client;
+
+          import net.fabricmc.api.ClientModInitializer;
+          import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+          import net.minecraft.client.MinecraftClient;
+
+          public class CrunchVisualsClient implements ClientModInitializer {
+              @Override
+              public void onInitializeClient() {
+                  HudRenderCallback.EVENT.register((context, tickCounter) -> {
+                      MinecraftClient client = MinecraftClient.getInstance();
+                      if (client.player != null) {
+                          int fps = client.getCurrentFps();
+                          context.fill(8, 8, 220, 36, 0x901A0033);
+                          context.drawTextWithShadow(client.textRenderer, "Crunch Visuals 1.21.11 | Violet", 14, 12, 0xFF9D00FF);
+                          context.drawTextWithShadow(client.textRenderer, "FPS: " + fps + " [120 Cap] | PvP Active", 14, 24, 0xFFE0B0FF);
+                      }
+                  });
+              }
+          }
+          EOF
+      - name: Build JAR
+        run: ./gradlew build
+      - name: Upload Mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrunchVisuals-1.21.11-Mod
+          path: build/libs/*-1.0.0.jar
